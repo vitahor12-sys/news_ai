@@ -73,11 +73,38 @@ export default function IntakeDesk({
       onClearError();
       const reader = new FileReader();
       reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setImagePreview(reader.result);
+        if (typeof reader.result !== "string") return;
+        const rawDataUrl = reader.result;
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1600;
+          const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+          const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
+          const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+            const compressed = canvas.toDataURL("image/jpeg", 0.86);
+            setImagePreview(compressed);
+            setImageMimeType("image/jpeg");
+            setImageName(file.name || "pasted-screenshot.jpg");
+            return;
+          }
+          setImagePreview(rawDataUrl);
           setImageMimeType(file.type || "image/jpeg");
           setImageName(file.name || "pasted-screenshot.png");
-        }
+        };
+        img.onerror = () => {
+          setImagePreview(rawDataUrl);
+          setImageMimeType(file.type || "image/jpeg");
+          setImageName(file.name || "pasted-screenshot.png");
+        };
+        img.src = rawDataUrl;
       };
       reader.readAsDataURL(file);
     },

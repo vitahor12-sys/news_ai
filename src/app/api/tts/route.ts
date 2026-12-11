@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
-import { getGeminiTtsClient } from "@/lib/gemini";
+import {
+  formatGeminiError,
+  getGeminiTtsClient,
+  withGeminiRetry,
+} from "@/lib/gemini";
 
 export const maxDuration = 60;
 
@@ -67,30 +71,32 @@ async function synthesizeWithGeminiTts(
     ? voiceName
     : "Kore";
 
-  const response = await ttsAi.models.generateContent({
-    model: "gemini-3.8-flash-lite-tts",
-    contents: [
-      {
-        role: "user",
-        parts: [
-          {
-            text,
-            speechMetadata: {
-              style: "Clear, authoritative television news broadcast presenter",
+  const response = await withGeminiRetry(() =>
+    ttsAi.models.generateContent({
+      model: "gemini-3.8-flash-lite-tts",
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text,
+              speechMetadata: {
+                style: "Clear, authoritative television news broadcast presenter",
+              },
             },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: safeVoice },
           },
-        ],
-      },
-    ],
-    config: {
-      responseModalities: ["AUDIO"],
-      speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: { voiceName: safeVoice },
         },
       },
-    },
-  });
+    })
+  );
 
   const base64Audio =
     response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
@@ -111,7 +117,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Narration text is empty." }, { status: 400 });
     }
 
-    // Explicit Gemini TTS voice selection
     if (voiceId.startsWith("gemini:")) {
       const voiceName = voiceId.replace("gemini:", "") || "Kore";
       const wavBuf = await synthesizeWithGeminiTts(cleanText, voiceName);
@@ -123,7 +128,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Primary: Microsoft Edge Neural TTS (supports km-KH-SreymomNeural, km-KH-PisethNeural, etc.)
     try {
       const mp3Buf = await synthesizeWithEdgeTts(cleanText, voiceId, rate);
       return NextResponse.json({
@@ -145,7 +149,6 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     console.error("TTS endpoint error:", err);
-    const msg = err instanceof Error ? err.message : "Voice synthesis failed.";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return NextResponse.json({ error: formatGeminiError(err) }, { status: 500 });
   }
 }

@@ -125,7 +125,7 @@ export async function enrichGroundedSource(
 
   if (isSafePublicUrl(rawUrl)) {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 3200);
     try {
       const res = await fetch(rawUrl, {
         method: "GET",
@@ -245,7 +245,7 @@ export async function searchWikimediaImages(
   endpoint.searchParams.set("iiurlwidth", "1280");
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const timeoutId = setTimeout(() => controller.abort(), 3500);
   try {
     const res = await fetch(endpoint.toString(), {
       signal: controller.signal,
