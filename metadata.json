@@ -1,0 +1,8 @@
+{
+  "name": "NewsSlide AI Studio",
+  "description": "AI-powered newsroom studio that transforms uploaded screenshots and images into researched 5-minute Khmer/English broadcast scripts, sourced visual storyboards, Edge TTS narration, and rendered MP4 video slides.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
